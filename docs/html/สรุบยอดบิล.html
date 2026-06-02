@@ -1,0 +1,118 @@
+<script lang="ts">
+	// Mock Data สำหรับทดสอบ UI
+	const bill = {
+		title: 'ชาบูหม่าล่า ลาดพร้าว',
+		total: 1250.0,
+		promptpay: '081-234-5678' // เบอร์พร้อมเพย์ของ Host
+	};
+
+	const members = [
+		{
+			id: '1',
+			name: 'นาย A',
+			avatar: 'https://ui-avatars.com/api/?name=A&background=random',
+			amount: 450.5,
+			isPaid: true
+		},
+		{
+			id: '2',
+			name: 'นาย B',
+			avatar: 'https://ui-avatars.com/api/?name=B&background=random',
+			amount: 320.0,
+			isPaid: false
+		},
+		{
+			id: '3',
+			name: 'คุณ C',
+			avatar: 'https://ui-avatars.com/api/?name=C&background=random',
+			amount: 479.5,
+			isPaid: false
+		}
+	];
+
+	function shareToLine() {
+		// โค้ดสำหรับเรียก liff.sendMessages() เพื่อส่ง Flex Message เข้ากลุ่ม
+		alert('ส่งสรุปยอดเข้ากลุ่ม LINE เรียบร้อยแล้ว!');
+	}
+
+	function togglePaymentStatus(id: string) {
+		// โค้ดสำหรับอัปเดตสถานะการจ่ายเงิน (isPaid) ใน Database
+		const index = members.findIndex((m) => m.id === id);
+		if (index !== -1) {
+			members[index].isPaid = !members[index].isPaid;
+		}
+	}
+</script>
+
+<div class="mx-auto min-h-screen max-w-md bg-gray-50 pb-20 font-sans shadow-lg">
+	<header class="rounded-b-3xl bg-blue-600 p-6 text-center text-white shadow-md">
+		<p class="mb-1 text-sm opacity-80">สรุปยอดบิล</p>
+		<h1 class="truncate text-2xl font-bold">{bill.title}</h1>
+		<div class="mt-4 inline-block rounded-full bg-white/20 px-6 py-2">
+			<p class="text-sm">ยอดรวมทั้งหมด</p>
+			<p class="text-xl font-semibold">
+				฿{bill.total.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+			</p>
+		</div>
+	</header>
+
+	<main class="mt-2 p-4">
+		<h2 class="mb-4 px-2 text-lg font-bold text-gray-800">เพื่อนกินของคุณ</h2>
+
+		<div class="flex flex-col gap-3">
+			{#each members as member (member.id)}
+			<div
+				class="flex items-center justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+			>
+				<div class="flex items-center gap-3">
+					<img
+						src="{member.avatar}"
+						alt="{member.name}"
+						class="h-12 w-12 rounded-full border-2 border-gray-100"
+					/>
+					<div>
+						<p class="font-semibold text-gray-800">{member.name}</p>
+						<p class="text-sm font-medium text-gray-500">
+							฿{member.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+						</p>
+					</div>
+				</div>
+
+				<button
+					type="button"
+					class="{member.isPaid ? 'bg-green-100 text-green-700' : 'bg-red-50 hover:bg-red-100'} rounded-xl px-4 py-2 text-sm font-semibold text-red-500 transition-colors duration-200"
+					onclick="{()"
+					=""
+				>
+					togglePaymentStatus(member.id)} > {member.isPaid ? 'จ่ายแล้ว' : 'รอโอน'}
+				</button>
+			</div>
+			{/each}
+		</div>
+	</main>
+
+	<div
+		class="fixed right-0 bottom-0 left-0 mx-auto max-w-md border-t border-gray-200 bg-white p-4 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]"
+	>
+		<div class="mb-3 flex items-center justify-between px-2">
+			<span class="text-sm text-gray-500">โอนเข้าพร้อมเพย์</span>
+			<span class="text-sm font-bold text-gray-800">{bill.promptpay}</span>
+		</div>
+
+		<button
+			onclick="
+				{
+					shareToLine;
+				}
+			"
+			class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00B900] py-3.5 font-bold text-white transition-transform hover:bg-[#00a000] active:scale-95"
+		>
+			<svg class="h-5 w-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+				<path
+					d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 3.961 8.91 9.475 9.613.371.05.867.152.997.525.116.335.076.852.036 1.189l-.135.807c-.053.315-.244 1.196 1.054.646 1.298-.55 7.009-4.127 9.873-7.279 1.782-1.954 2.7-4.195 2.7-5.501zm-15.116 2.502h-2.318c-.302 0-.547-.245-.547-.547V7.079c0-.302.245-.547.547-.547h.81c.302 0 .547.245.547.547v4.63h1.508c.302 0 .547.245.547.547v.547c0 .302-.245.547-.547.547zm4.722-.547c0 .302-.245.547-.547.547h-.81c-.302 0-.547-.245-.547-.547V7.079c0-.302.245-.547.547-.547h.81c.302 0 .547.245.547.547v5.18h.001zm3.876-3.805l-2.071 2.871V7.079c0-.302-.245-.547-.547-.547h-.81c-.302 0-.547.245-.547.547v5.18c0 .302.245.547.547.547h.931c.2 0 .385-.107.49-.278l2.057-2.85v2.581c0 .302.245.547.547.547h.81c.302 0 .547-.245.547-.547V7.079c0-.302-.245-.547-.547-.547h-.81c-.302 0-.547.245-.547.547v1.921z"
+				/>
+			</svg>
+			แชร์สรุปยอดลงกลุ่ม LINE
+		</button>
+	</div>
+</div>

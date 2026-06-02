@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หาเพื่อนกิน (HaPhuanKin) - AI Powered</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- LINE LIFF SDK -->
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap');
+        body { font-family: 'Prompt', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen pb-20">
+
+    <!-- Header -->
+    <header class="bg-green-600 text-white p-4 shadow-md sticky top-0 z-10 flex justify-between items-center">
+        <h1 class="text-xl font-semibold text-center w-full">🍽️ หาเพื่อนกิน</h1>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 space-y-6 mt-2">
+        
+        <!-- Section 1: User Profile (LIFF) -->
+        <section id="profile-section" class="bg-white rounded-xl p-4 shadow-sm flex items-center space-x-4 border border-gray-100">
+            <img id="profile-img" src="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png" alt="Profile" class="w-14 h-14 rounded-full border-2 border-green-100 object-cover">
+            <div>
+                <p class="text-sm text-gray-500">ผู้ใช้งานปัจจุบัน (Host)</p>
+                <p id="profile-name" class="font-medium text-gray-800 text-lg">กำลังโหลด LIFF...</p>
+            </div>
+        </section>
+
+        <!-- Section 2: Upload Bill for Azure AI -->
+        <section class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+            <h2 class="text-lg font-semibold mb-3 border-b pb-2 flex items-center">
+                <span class="mr-2">📸</span> 1. สแกนบิลด้วย AI
+            </h2>
+            <div class="space-y-3">
+                <p class="text-sm text-gray-500 mb-2">อัปโหลดใบเสร็จเพื่อให้ระบบ Azure AI Document Intelligence อ่านรายการและราคาให้อัตโนมัติ</p>
+                
+                <div class="flex items-center justify-center w-full">
+                    <label for="dropzone-file" id="upload-label" class="flex flex-col items-center justify-center w-full h-32 border-2 border-green-300 border-dashed rounded-xl cursor-pointer bg-green-50 hover:bg-green-100 transition">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                            <svg class="w-8 h-8 mb-3 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                            <p class="mb-1 text-sm text-green-700 font-medium">คลิกเพื่ออัปโหลดใบเสร็จ</p>
+                            <p class="text-xs text-green-600/70">รองรับ JPG, PNG</p>
+                        </div>
+                        <input id="dropzone-file" type="file" class="hidden" accept="image/*" onchange="simulateAzureAIProcessing()" />
+                    </label>
+                </div>
+
+                <!-- AI Loading State -->
+                <div id="ai-loading" class="hidden flex flex-col items-center justify-center py-4">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mb-2"></div>
+                    <p class="text-sm text-green-600 font-medium animate-pulse">Azure AI กำลังสกัดข้อมูล JSON...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Menu Input (Auto-filled) -->
+        <section id="menu-section" class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 opacity-50 pointer-events-none transition-opacity duration-300">
+            <div class="flex justify-between items-center mb-3 border-b pb-2">
+                <h2 class="text-lg font-semibold flex items-center"><span class="mr-2">🍲</span> 2. รายการอาหาร</h2>
+                <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-md">ดึงจาก AI</span>
+            </div>
+            
+            <div id="menu-container" class="space-y-4">
+                <div class="text-center text-gray-400 text-sm py-4">
+                    กรุณาอัปโหลดใบเสร็จเพื่อดูรายการ
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Summary & Calculation -->
+        <section id="summary-section" class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 opacity-50 pointer-events-none transition-opacity duration-300">
+            <h2 class="text-lg font-semibold mb-3 border-b pb-2 flex items-center">
+                <span class="mr-2">📊</span> 3. สรุปยอดเงิน (Pro-rata)
+            </h2>
+            <div class="space-y-2 text-sm mb-4">
+                <div class="flex justify-between text-gray-600">
+                    <span>ยอดรวมทั้งหมด</span>
+                    <span id="grand-total" class="font-medium">฿0.00</span>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-lg border border-gray-200 mt-3">
+                    <p class="font-medium text-gray-800 mb-2">ยอดที่ต้องจ่ายแต่ละคน:</p>
+                    <div id="member-totals" class="space-y-1">
+                        <div class="text-gray-400 text-xs text-center">รอการเลือกรายการ</div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="btn-share" class="w-full bg-[#06C755] hover:bg-green-600 text-white font-medium py-3.5 rounded-xl transition duration-200 flex justify-center items-center shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                แชร์บิลลงกลุ่ม LINE
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        const LIFF_ID = "YOUR_LIFF_ID_HERE"; 
+        let currentUser = { id: 'u1', name: 'You (Host)', color: 'bg-green-500' };
+        
+        // Mock members data
+        const members = [
+            { id: 'u1', name: 'A', color: 'bg-green-500' },
+            { id: 'u2', name: 'B', color: 'bg-blue-500' },
+            { id: 'u3', name: 'C', color: 'bg-red-500' },
+        ];
+
+        let menuItems = [];
+
+        // LIFF Init Setup
+        async function initializeLiff() {
+            try {
+                // await liff.init({ liffId: LIFF_ID });
+                // if (liff.isLoggedIn()) { ... }
+                // Mocking user profile for preview
+                document.getElementById('profile-name').innerText = "ผู้ใช้ทดสอบ (Host)";
+            } catch (err) {
+                console.error("LIFF Initialization failed", err);
+            }
+        }
+
+        // Mock Azure AI Processing
+        function simulateAzureAIProcessing() {
+            const label = document.getElementById('upload-label');
+            const loader = document.getElementById('ai-loading');
+            const menuSection = document.getElementById('menu-section');
+            const summarySection = document.getElementById('summary-section');
+            
+            label.classList.add('hidden');
+            loader.classList.remove('hidden');
+
+            // Simulate network delay for Azure AI
+            setTimeout(() => {
+                loader.classList.add('hidden');
+                label.classList.remove('hidden');
+                
+                // Unlock sections
+                menuSection.classList.remove('opacity-50', 'pointer-events-none');
+                summarySection.classList.remove('opacity-50', 'pointer-events-none');
+                
+                // Mock JSON Response from Azure Document Intelligence
+                const mockAzureJsonResponse = [
+                    { id: 1, name: "ชาบูหมูรวม (Net)", price: 499.00, quantity: 1, sharedBy: [] },
+                    { id: 2, name: "เนื้อวากิวพรีเมียม", price: 350.00, quantity: 1, sharedBy: [] },
+                    { id: 3, name: "น้ำเก๊กฮวยรีฟิล", price: 49.00, quantity: 3, sharedBy: [] }
+                ];
+                
+                menuItems = mockAzureJsonResponse;
+                renderMenuItems();
+                calculateTotal();
+                
+            }, 2000);
+        }
+
+        function renderMenuItems() {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = ''; // Clear default text
+
+            menuItems.forEach((item, index) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'p-3 bg-gray-50 rounded-xl border border-gray-200';
+                
+                const totalItemPrice = item.price * item.quantity;
+
+                // Member selection HTML
+                let membersHtml = members.map(m => {
+                    const isSelected = item.sharedBy.includes(m.id);
+                    return `<button onclick="toggleMember(${index}, '${m.id}')" class="w-8 h-8 rounded-full text-white text-xs font-medium flex items-center justify-center transition-transform ${isSelected ? m.color + ' ring-2 ring-offset-1 ring-gray-300 scale-110' : 'bg-gray-300'}">${m.name}</button>`;
+                }).join('');
+
+                itemDiv.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <p class="font-medium text-gray-800">${item.name}</p>
+                            <p class="text-xs text-gray-500">฿${item.price.toFixed(2)} x ${item.quantity}</p>
+                        </div>
+                        <p class="font-semibold text-green-600">฿${totalItemPrice.toFixed(2)}</p>
+                    </div>
+                    <div class="pt-2 border-t border-gray-200 flex items-center justify-between">
+                        <span class="text-xs text-gray-500">คนหาร:</span>
+                        <div class="flex space-x-2">
+                            ${membersHtml}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function toggleMember(itemIndex, memberId) {
+            const item = menuItems[itemIndex];
+            const memberIdx = item.sharedBy.indexOf(memberId);
+            
+            if (memberIdx > -1) {
+                item.sharedBy.splice(memberIdx, 1); // remove
+            } else {
+                item.sharedBy.push(memberId); // add
+            }
+            
+            renderMenuItems();
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let grandTotal = 0;
+            let memberTotals = {};
+            
+            members.forEach(m => memberTotals[m.id] = 0);
+
+            menuItems.forEach(item => {
+                const totalItemPrice = item.price * item.quantity;
+                grandTotal += totalItemPrice;
+                
+                if (item.sharedBy.length > 0) {
+                    const pricePerPerson = totalItemPrice / item.sharedBy.length;
+                    item.sharedBy.forEach(memberId => {
+                        memberTotals[memberId] += pricePerPerson;
+                    });
+                }
+            });
+
+            document.getElementById('grand-total').innerText = `฿${grandTotal.toFixed(2)}`;
+
+            const totalsContainer = document.getElementById('member-totals');
+            totalsContainer.innerHTML = '';
+            
+            let hasSelections = false;
+            members.forEach(m => {
+                if (memberTotals[m.id] > 0) {
+                    hasSelections = true;
+                    totalsContainer.innerHTML += `
+                        <div class="flex justify-between text-sm py-1">
+                            <span class="flex items-center"><span class="w-2 h-2 rounded-full ${m.color} mr-2"></span> คนที่ ${m.name}</span>
+                            <span class="font-medium">฿${memberTotals[m.id].toFixed(2)}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            if (!hasSelections) {
+                totalsContainer.innerHTML = '<div class="text-gray-400 text-xs text-center">ยังไม่ได้เลือกคนหาร</div>';
+            }
+        }
+
+        // Share button
+        document.getElementById('btn-share').addEventListener('click', () => {
+            alert("ฟีเจอร์นี้จะทำการส่ง Flex Message (ยอดสรุปบิลที่ไม่มี VAT/SC) เข้ากลุ่ม LINE ตามที่ระบุใน Spec v1.1.0");
+        });
+
+        // Run setup
+        initializeLiff();
+    </script>
+</body>
+</html>

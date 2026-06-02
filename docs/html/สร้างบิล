@@ -1,0 +1,164 @@
+<script lang="ts">
+  // ใช้ Svelte 5 Runes สำหรับจัดการ State
+  let imageFile = $state<File | null>(null);
+  let previewUrl = $state<string | null>(null);
+  let isScanning = $state(false);
+  let billTitle = $state('');
+  let serviceCharge = $state<number>(0);
+  let vat = $state<number>(0);
+
+  // ฟังก์ชันจัดการเมื่อผู้ใช้เลือกรูปภาพ
+  function handleFileSelect(event: Event) {
+    const target = event.target as HTMLInputElement;
+    if (target.files && target.files.length > 0) {
+      imageFile = target.files[0];
+      previewUrl = URL.createObjectURL(imageFile);
+    }
+  }
+
+  // ฟังก์ชันจำลองการสแกนใบเสร็จ
+  function handleScanReceipt() {
+    if (!imageFile) return;
+    
+    isScanning = true;
+    
+    // จำลองเวลาประมวลผล OCR หรือเรียก API
+    setTimeout(() => {
+      isScanning = false;
+      alert('สแกนสำเร็จ! ไปยังหน้าตรวจสอบรายการอาหาร');
+      // window.location.href = '/review-menu'; 
+    }, 2000);
+  }
+
+  // เคลียร์รูปภาพเมื่อต้องการถ่ายใหม่
+  function clearImage() {
+    imageFile = null;
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+  }
+</script>
+
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 flex flex-col font-sans shadow-lg">
+  
+  <!-- Header -->
+  <header class="bg-white px-4 py-4 shadow-sm flex items-center justify-between sticky top-0 z-10">
+    <button class="text-gray-500 hover:text-gray-800 p-2 rounded-full hover:bg-gray-100 transition-colors">
+      <!-- Back Icon -->
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+    </button>
+    <h1 class="text-xl font-bold text-gray-800">สร้างบิลใหม่</h1>
+    <div class="w-10"></div> <!-- Placeholder for alignment -->
+  </header>
+
+  <main class="flex-1 p-5 flex flex-col gap-6">
+    
+    <!-- Upload Section -->
+    <section>
+      <h2 class="text-sm font-semibold text-gray-600 mb-3">อัปโหลดใบเสร็จรับเงิน</h2>
+      
+      {#if previewUrl}
+        <!-- Image Preview State -->
+        <div class="relative w-full h-64 bg-gray-200 rounded-2xl overflow-hidden border-2 border-dashed border-gray-300 shadow-sm">
+          <img src={previewUrl} alt="Receipt Preview" class="w-full h-full object-cover opacity-90" />
+          <div class="absolute inset-0 bg-black/40 flex items-center justify-center gap-4 opacity-0 hover:opacity-100 transition-opacity">
+            <button onclick={clearImage} class="bg-red-500 text-white px-4 py-2 rounded-lg font-medium shadow-md hover:bg-red-600">
+              ลบรูป
+            </button>
+          </div>
+        </div>
+      {:else}
+        <!-- Empty Upload State -->
+        <label class="cursor-pointer flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-blue-400 bg-blue-50/50 hover:bg-blue-50 rounded-2xl transition-colors shadow-sm">
+          <div class="flex flex-col items-center justify-center pt-5 pb-6">
+            <div class="bg-blue-100 p-3 rounded-full mb-3">
+              <!-- Camera Icon -->
+              <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+            </div>
+            <p class="mb-1 text-sm font-semibold text-gray-700">ถ่ายรูป หรือ เลือกรูปใบเสร็จ</p>
+            <p class="text-xs text-gray-500">รองรับไฟล์ JPG, PNG</p>
+          </div>
+          <input type="file" accept="image/*" class="hidden" onchange={handleFileSelect} />
+        </label>
+      {/if}
+    </section>
+
+    <!-- Settings Section -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-4">
+      
+      <div>
+        <label for="billTitle" class="block text-sm font-semibold text-gray-700 mb-1">ชื่อร้านอาหาร / ชื่อบิล</label>
+        <input 
+          id="billTitle" 
+          type="text" 
+          bind:value={billTitle}
+          placeholder="เช่น หมูกระทะคุณเพื่อน" 
+          class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow outline-none" 
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label for="serviceCharge" class="block text-sm font-semibold text-gray-700 mb-1">Service Charge (%)</label>
+          <div class="relative">
+            <input 
+              id="serviceCharge" 
+              type="number" 
+              bind:value={serviceCharge} 
+              min="0"
+              class="w-full pl-4 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" 
+            />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">%</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="vat" class="block text-sm font-semibold text-gray-700 mb-1">VAT (%)</label>
+          <div class="relative">
+            <input 
+              id="vat" 
+              type="number" 
+              bind:value={vat} 
+              min="0"
+              class="w-full pl-4 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" 
+            />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Action Bar -->
+  <div class="bg-white border-t border-gray-100 p-4 sticky bottom-0">
+    {#if previewUrl}
+      <button 
+        onclick={handleScanReceipt}
+        disabled={isScanning}
+        class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
+      >
+        {#if isScanning}
+          <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          กำลังอ่านข้อมูลบิล...
+        {:else}
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+          สแกนใบเสร็จ
+        {/if}
+      </button>
+    {:else}
+      <button 
+        class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3.5 rounded-xl transition-colors"
+      >
+        ข้ามไปพิมพ์รายการเอง
+      </button>
+    {/if}
+  </div>
+</div>
